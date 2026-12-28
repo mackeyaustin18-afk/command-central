@@ -120,15 +120,15 @@ assert(!source.includes("sessionStorage.getItem('cc_token'"), 'Google access tok
 
 console.log('command-central security checks passed');
 
-// Exercise the generated handler source after HTML attribute decoding, as a
-// browser does on click. All APIs and window.open remain local test doubles.
+// Exercise delegated actions after HTML attribute decoding, as the browser does.
 const test = require('node:test');
+const entities = { amp:'&',lt:'<',gt:'>',quot:'"','#39':"'" };
 function clickRow(html) {
-  const match = html.match(/\bonclick="([^"]*)"/);
-  assert(match, 'row must have a click handler');
-  const entities = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'" };
-  const handler = match[1].replace(/&(amp|lt|gt|quot|#39);/g, (_, key) => entities[key]);
-  vm.runInContext(handler, context);
+  assert(!/\bonclick=/.test(html),'inline action removed');
+  const match=html.match(/\bdata-url="([^"]*)"/);
+  assert(match,'row must have inert URL data');
+  const url=match[1].replace(/&(amp|lt|gt|quot|#39);/g,(_,key)=>entities[key]);
+  context.dispatchAction({dataset:{action:'open-url',url}}, {});
 }
 const linkRows = [
   { name: 'email', render: value => context.renderEmailRow({ id: value }),
@@ -169,23 +169,31 @@ for (const row of linkRows) {
 }
 
 const markup = '<img src=x onerror=alert(1)>&"\'';
-for (const field of ['active_bots', 'open_positions']) {
-  test(`trading: ${field} renders as text`, () => {
-    context.tradingFixture = { active_bots: 3, open_positions: 2, [field]: markup };
-    vm.runInContext('liveOps = { trading: tradingFixture }; renderTradingCard()', context);
-    const html = getElement('ops-trading').innerHTML;
-    assert(!html.includes('<img'), 'feed markup must not create an element');
-    assert(html.includes(context.esc(markup)), 'feed text must be escaped');
-  });
-}
-test('trading: numeric values, zero and missing values retain their display', () => {
-  for (const value of [3, '2', 0, undefined]) {
-    context.tradingFixture = { active_bots: value, open_positions: value };
-    vm.runInContext('liveOps = { trading: tradingFixture }; renderTradingCard()', context);
-    assert.strictEqual(getElement('ops-trading').innerHTML.split(`<div class="trading-val">${value || 0}</div>`).length - 1, 2);
+test('local project and task fields cannot inject markup, handlers or URL credentials',()=>{
+  const card=context.renderProjCard({name:markup,initials:markup,status:markup,updated:markup,id:markup,description:markup,color:markup,links:[{label:markup,url:'https://user:password@example.invalid/'}]});
+  assert(!card.includes('<img'));
+  assert(!card.includes('onclick='));
+  assert(card.includes('href="#"'));
+  assert(card.includes('data-id=""'));
+  for(const tag of [markup,'__proto__','constructor']){
+    const row=context.renderTaskRow({text:markup,tag,id:markup});
+    assert(!row.includes('<img'));
+    assert(!row.includes('onclick='));
+    assert(row.includes('data-id=""'));
+    assert(row.includes('Unknown'));
   }
+  assert.strictEqual(context.sanitizeUrl('http://example.invalid'),'#');
+  assert.strictEqual(context.sanitizeUrl('#'),'#');
 });
-
+test('public files contain no inline handlers, raw status snapshot, seeded operational data or OAuth ID',()=>{
+  const root=path.join(__dirname,'..');
+  const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+  assert(!/\bon(?:click|keydown|load)=/.test(html));
+  assert(!/script-src [^;]*unsafe-inline/.test(html));
+  assert(!/googleusercontent\.com/.test(fs.readFileSync(path.join(root,'config.js'),'utf8')));
+  assert.deepEqual(JSON.parse(fs.readFileSync(path.join(root,'status.json'),'utf8')),{schema_version:1,mode:'disabled',reason:'Operational data is private. No status snapshot is published.'});
+  assert(source.includes("sessionStorage.removeItem('cc_token')"));
+});
 test('weather: temperature renders as text with mocked fetch', async () => {
   const originalFetch = context.fetch;
   try {

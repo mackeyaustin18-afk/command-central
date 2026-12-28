@@ -65,11 +65,10 @@ document.getElementById('run').onclick = async () => {
         }
       }
       for (const value of ['<img src=x onerror=alert(1)>&"\'', '<svg onload=alert(1)>', '72', '-5', 0, undefined]) {
-        liveOps = { trading: { active_bots: value, open_positions: value } };
-        renderTradingCard();
-        const trading = document.getElementById('ops-trading');
-        check(!trading.querySelector('img,svg,script'), 'trading: no injected elements');
-        check([...trading.querySelectorAll('.trading-val')].filter(el => el.textContent === String(value || 0)).length === 2, 'trading: exact text');
+        const project = renderProjCard({id:value, name:value, status:value, updated:value, links:[]});
+        rows.innerHTML=project;
+        check(!rows.querySelector('img,svg,script'), 'project: no injected elements');
+        check(rows.querySelector('[data-action="edit-project"]'), 'project: inert action');
         weatherValue = value;
         await fetchWeather();
         const weather = document.getElementById('weather-widget');
@@ -79,7 +78,7 @@ document.getElementById('run').onclick = async () => {
     }
     check(alerts.length === 0 && errors.length === 0, 'no execution or browser script errors');
     runs++;
-    output.textContent = `PASS: ${checks} assertions; 3 render rounds; 108 synthetic row clicks; 18 trading + 18 weather renders; 0 alerts; 0 script errors. Completed runs: ${runs}.`;
+    output.textContent = `PASS: ${checks} assertions; 3 render rounds; 108 synthetic row clicks; 18 project + 18 weather renders; 0 alerts; 0 script errors. Completed runs: ${runs}.`;
   } catch (error) { output.textContent = 'FAIL: ' + (error.stack || error); }
 };
 
