@@ -50,7 +50,7 @@
     const raw=result.snapshot?.sources?.[key];
     if(!isRecord(raw) || !Array.isArray(raw.rows))return {state:'unknown',timestamp:null,ageMs:null,data:null};
     const f=freshness(raw.observed_at,now);
-    return {...f,data:f.state==='fresh'?list(raw.rows):null};
+    return {...f,data:f.state==='fresh'?list(raw.rows):null,incomplete:raw.rows.length>100 || raw.rows.some(row=>!isRecord(row))};
   }
   function validSnapshot(payload){
     return isRecord(payload) && payload.schema_version===1 && payload.mode==='private' &&
@@ -93,7 +93,7 @@
     const month=new Date(now).toISOString().slice(0,7);
     if(!row || row.period!==month)return {revenue:null,cost:null,net:null,period:null};
     const rev=money(row,'revenue'),cost=money(row,'cost');
-    return {revenue:rev,cost,net:rev!==null&&cost!==null?rev-cost:null,period:month};
+    return {revenue:rev,cost,net:rev!==null&&cost!==null?finite(rev-cost):null,period:month};
   }
   function portfolio(result,now=Date.now()) {
     const src=source(result,'portfolio',now);
@@ -116,7 +116,7 @@
     parent.appendChild(el);return el;
   }
   function pair(doc,parent,label,value){add(doc,parent,'dt',label);add(doc,parent,'dd',value);}
-  function formatMoney(v){return v===null?'Unknown':v.toLocaleString('en-US',{style:'currency',currency:'USD'});}
+  function formatMoney(v){return finite(v)===null?'Unknown':v.toLocaleString('en-US',{style:'currency',currency:'USD'});}
   function renderPortfolio(doc,result,now=Date.now()){
     const data=portfolio(result,now);
     const header=doc.getElementById('portfolio-status');
@@ -129,7 +129,7 @@
         const complete=values.every(v=>v!==null);
         const card=add(doc,summary,'div',undefined,'rev-item');
         add(doc,card,'div',label,'rev-label');
-        add(doc,card,'div',formatMoney(complete?values.reduce((a,b)=>a+b,0):null),'rev-val');
+        add(doc,card,'div',formatMoney(complete?finite(values.reduce((a,b)=>a+b,0)):null),'rev-val');
       }
     }
     const grid=doc.getElementById('portfolio-grid');
@@ -151,10 +151,13 @@
       clear(approvals);
       const a=source(result,'approvals',now);
       add(doc,approvals,'p','Approvals source: '+stamp(a));
-      const rows=(a.data||[]).filter(r=>PROJECT_IDS.has(r.project_id)&&r.status==='pending');
-      if(!a.data)add(doc,approvals,'p','Approval state unknown. No action can be submitted.');
+      const valid=r=>PROJECT_IDS.has(r.project_id) && ['pending','approved','rejected','cancelled'].includes(r.status) &&
+        freshness(r.observed_at,now).state==='fresh' && (r.status!=='pending'||typeof r.title==='string'&&r.title.trim());
+      const complete=a.data&&!a.incomplete&&a.data.every(valid);
+      const rows=(a.data||[]).filter(r=>valid(r)&&r.status==='pending');
+      if(!complete)add(doc,approvals,'p','Approval coverage unknown / incomplete. No action can be submitted.');
       else if(!rows.length)add(doc,approvals,'p','No pending approvals returned by this source.');
-      else for(const row of rows)add(doc,approvals,'p',text(row.title,'Untitled request')+' · pending review (read-only)');
+      for(const row of rows)add(doc,approvals,'p',text(row.title)+' · pending review (read-only) · '+stamp(freshness(row.observed_at,now)));
     }
   }
   function renderOps(doc,result,now=Date.now()){

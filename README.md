@@ -4,7 +4,7 @@ This repository is a **public static dashboard shell**, not a private business d
 ## What changed
 - Portfolio overview separates revenue projects from browser-local notes. Figures and approvals stay unknown until a current authorized source is available. Nothing is dispatched.
 - Removed the operational snapshot from **new** public files, retired sample business data, removed unique private links and disabled personal Google access in the public build. An old public snapshot remains in Git history/caches; this change is not retroactive deletion. Review any historical exposure separately.
-- Local Notes preserve existing valid localStorage records; they are not cross-device or shared agent records. Do not store secrets there.
+- Local Notes preserve existing valid localStorage records and edit only a project’s primary link; other links remain. Anyone using the same browser profile may see notes. They are not cross-device or shared agent records. Do not store secrets there.
 - Security patch: no inline executable event handlers, no persistent Google token, purge the old stored token at startup, use safe text/URL handling. Optional pre-existing read-only Google functionality is disabled by default. The public build never asks for Google access.
 - Trading remains isolated. No household finances, live trading, agent credentials, customer data, private links or result contents are bundled. No old sync API integration.
 
@@ -20,7 +20,7 @@ Expected **version 1 private** response shape (illustrative schema only, no live
 - Portfolio row: `observed_at`, `currency: "USD"`, `period: "YYYY-MM"` (current UTC calendar month), `revenue`, `cost` (actual finite amounts or null), `next_action`, `blocker`. Net is computed only if both actual values are supplied. Portfolio total requires all four reported values.
 - Services row: `name`, `observed_at`, `status` (up/degraded/down).
 - Agents row: `name`, `heartbeat_at`, `status` (green/yellow/red), `assignment`, `blocker`, `result`, `budget`, `currency`. Use appropriate redaction before return.
-- Approvals row: `title`, `status` (pending), no action controls. Pending scope verification belongs on server.
+- Approvals row: `title`, `status` (pending/approved/rejected/cancelled), and `observed_at` per row; no action controls. Invalid/stale/truncated approval rows mean coverage is unknown or incomplete. Pending scope verification belongs on server.
 - Timestamp age >15 minutes, missing/malformed timestamps, timestamps >60 seconds into future, missing records, auth failures, no-store absence or network errors are shown as stale/unknown/offline/sign-in required. Stale amounts are not displayed as zero. A refresh invalidates previous data before checking. No full results stored in frontend persistence.
 
 ## Validation

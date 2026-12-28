@@ -80,3 +80,26 @@ test('safe DOM text, explicit unknown and no green after data loss or expiry',()
   assert.match(d.getElementById('portfolio-grid').textContent,/Unknown/);
  }
 });
+test('approval rows require fresh timestamps and incomplete coverage is not an all-clear',()=>{
+ const d=doc();
+ const pending={project_id:'pawzen',status:'pending',title:'Fixture',observed_at:at};
+ const approvals=rows=>result(snapshot({sources:{approvals:{observed_at:at,rows}}}));
+ for(const rows of [[null],[{...pending,observed_at:stale}],[{...pending,observed_at:undefined}],[{...pending,status:'unrecognized'}],Array(101).fill({...pending,status:'approved'})]){
+  ops.renderPortfolio(d,approvals(rows),now);
+  assert.match(d.getElementById('portfolio-approvals').textContent,/unknown \/ incomplete/);
+  assert.doesNotMatch(d.getElementById('portfolio-approvals').textContent,/No pending approvals returned/);
+ }
+ ops.renderPortfolio(d,approvals([pending,null]),now);
+ assert.match(d.getElementById('portfolio-approvals').textContent,/unknown \/ incomplete/);
+ assert.match(d.getElementById('portfolio-approvals').textContent,/Fixture.*pending review/);
+ ops.renderPortfolio(d,approvals([]),now);
+ assert.match(d.getElementById('portfolio-approvals').textContent,/No pending approvals returned/);
+});
+test('non-finite computed net and aggregate are unknown rather than Infinity',()=>{
+ const big=Number.MAX_VALUE;
+ assert.equal(ops.metrics({...row,revenue:big,cost:-big},now).net,null);
+ const d=doc(),rows=ops.PROJECTS.map(p=>({...row,project_id:p.id,revenue:big,cost:0}));
+ ops.renderPortfolio(d,result(snapshot({sources:{portfolio:{observed_at:at,rows}}})),now);
+ assert.match(d.getElementById('revenue-widget').textContent,/Month-to-date revenueUnknown/);
+ assert.doesNotMatch(d.getElementById('revenue-widget').textContent,/Infinity|∞/);
+});

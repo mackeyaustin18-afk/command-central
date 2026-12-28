@@ -16,8 +16,8 @@
   --border:rgba(0,0,0,0.07);
   --border2:rgba(0,0,0,0.12);
   --text:#18181a;
-  --text2:#6b6b6f;
-  --text3:#ababaf;
+  --text2:#535359;
+  --text3:#59595e;
   --accent:#5b4fe8;
   --accent-bg:rgba(91,79,232,0.08);
   --accent-hover:rgba(91,79,232,0.14);
@@ -36,7 +36,7 @@
 @media(prefers-color-scheme:dark){:root{
   --bg:#111112;--surface:#1a1a1c;--surface2:#222224;
   --border:rgba(255,255,255,0.06);--border2:rgba(255,255,255,0.1);
-  --text:#f0ede8;--text2:#9a9a9e;--text3:#4a4a4e;
+  --text:#f0ede8;--text2:#bebec3;--text3:#b1b1b5;
   --accent:#7c6ff5;--accent-bg:rgba(124,111,245,0.1);--accent-hover:rgba(124,111,245,0.18);
   --shadow:0 1px 3px rgba(0,0,0,0.3);
 }}
@@ -504,7 +504,7 @@ html,body{height:100%;font-family:var(--font);font-size:15px;background:var(--bg
 <!-- PROJECTS -->
 <section class="panel" id="panel-projects">
   <div class="sec-header"><span class="sec-title">Local projects</span><button class="action-btn" data-action="open-project">+ New project</button></div>
-  <p class="scope-note" id="local-project-note">Only this browser. Not shared across devices or agents; no private project links are published.</p><div class="projects-grid" id="full-projects"></div>
+  <p class="scope-note" id="local-project-note">Only this browser profile; others using it may see these notes. Not shared across devices or agents; no private project links are published.</p><div class="projects-grid" id="full-projects"></div>
 </section>
 
 <!-- INBOX -->
@@ -523,7 +523,7 @@ html,body{height:100%;font-family:var(--font);font-size:15px;background:var(--bg
 <section class="panel" id="panel-tasks">
   <div class="sec-header"><span class="sec-title">Local tasks</span></div>
   <div class="card">
-    <p class="scope-note" id="local-task-note">Browser-only notes; no agent job has been dispatched.</p><div class="task-filters">
+    <p class="scope-note" id="local-task-note">Browser-only notes visible to anyone using this browser profile; no agent job has been dispatched.</p><div class="task-filters">
       <button class="filt active" data-f="all">All</button>
       <button class="filt" data-f="today">Today</button>
       <button class="filt" data-f="week">This week</button>
@@ -586,12 +586,12 @@ html,body{height:100%;font-family:var(--font);font-size:15px;background:var(--bg
 <div class="modal-bg" id="proj-modal" style="display:none" data-action="modal-background">
   <div class="modal">
     <div class="modal-head"><h2>Add project</h2><button class="modal-x" data-action="close-project">✕</button></div>
-    <p class="modal-sub">Projects are stored on this browser only. This is not a shared work record.</p>
+    <p class="modal-sub">Projects are stored on this browser profile only. Anyone using the profile may see notes. This form edits the primary link only; other links remain unchanged.</p>
     <div class="form-group"><label class="form-label">Name</label><input class="form-input" id="pf-name" placeholder="e.g. Open Claw, My Portfolio…"></div>
     <div class="form-group"><label class="form-label">Description</label><input class="form-input" id="pf-desc" placeholder="What is this project?"></div>
     <div class="form-group"><label class="form-label">Status</label><select class="form-input" id="pf-status"><option value="active">Active</option><option value="in-progress">In progress</option><option value="on-hold">On hold</option><option value="done">Done</option></select></div>
-    <div class="form-group"><label class="form-label">Link URL</label><input class="form-input" id="pf-url" placeholder="https://…"></div>
-    <div class="form-group"><label class="form-label">Link label</label><input class="form-input" id="pf-label" placeholder="e.g. Live app, GitHub, Claude chat…"></div>
+    <div class="form-group"><label class="form-label">Primary link URL</label><input class="form-input" id="pf-url" placeholder="https://…"></div>
+    <div class="form-group"><label class="form-label">Primary link label</label><input class="form-input" id="pf-label" placeholder="e.g. Live app, GitHub, Claude chat…"></div>
     <div class="modal-btns"><button class="modal-cancel" data-action="close-project">Cancel</button><button class="modal-save" data-action="save-project">Save project</button></div>
   </div>
 </div>

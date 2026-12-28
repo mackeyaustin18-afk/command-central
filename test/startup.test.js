@@ -49,3 +49,22 @@ test('unreadable original local data is not overwritten if user attempts to add'
  assert.equal(local.get('cc_tasks'),'unreadable original');
  assert.match(ids.get('local-task-note').textContent,/Editing is disabled/);
 });
+test('changing primary project link preserves secondary links and existing primary metadata',async()=>{
+ const {ctx,local}=await startup();
+ const original=[{url:'https://example.invalid/one',label:'One',type:'admin'},{url:'https://example.invalid/two',label:'Two',type:'deploy'},{url:'https://example.invalid/three',label:'Three'}];
+ ctx.linkFixture=original;
+ vm.runInContext('projects[0].links=linkFixture; editProject(9)',ctx);
+ ctx.document.getElementById('pf-url').value='https://example.invalid/updated';
+ ctx.document.getElementById('pf-label').value='Updated';
+ ctx.document.getElementById('pf-name').value='New project title';
+ ctx.document.getElementById('pf-desc').value='Description';
+ ctx.document.getElementById('pf-status').value='active';
+ ctx.saveProject();
+ let saved=JSON.parse(local.get('cc_projects'))[0];
+ assert.deepEqual(saved.links,[{url:'https://example.invalid/updated',label:'Updated',type:'admin'},...original.slice(1)]);
+ ctx.editProject(9);
+ ctx.document.getElementById('pf-url').value='';
+ ctx.saveProject();
+ saved=JSON.parse(local.get('cc_projects'))[0];
+ assert.deepEqual(saved.links,original.slice(1));
+});

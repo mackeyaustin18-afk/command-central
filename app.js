@@ -445,7 +445,12 @@ const links  = url ? [{ label: label||'Open', url }] : [];
 
 if (editingProjId) {
 const p = projects.find(p=>p.id===editingProjId);
-if (p) { p.name=name; p.description=desc; p.status=status; p.links=links; p.updated=today(); }
+if (p) {
+  // The form edits only the primary link; preserve all remaining records and primary metadata.
+  const prior=Array.isArray(p.links)?p.links:[];
+  const primary=links.length?[{...(prior[0]&&typeof prior[0]==='object'?prior[0]:{}),...links[0]}]:[];
+  p.name=name; p.description=desc; p.status=status; p.links=[...primary,...prior.slice(1)]; p.updated=today();
+}
 } else {
 const initials = name.split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2);
 const color = projColors[projects.length % projColors.length];
